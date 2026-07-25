@@ -3,26 +3,273 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>InduSustain Systems - SCADA Login</title>
+    <title>InduSustain Connect - Industrial SCADA</title>
+
+    <!-- Load MQTT.js browser library via CDN -->
+    <script src="https://unpkg.com/mqtt@5.3.0/dist/mqtt.min.js"></script>
+
     <style>
-        body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f6f9; margin: 0; }
-        .card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; max-width: 400px; width: 100%; }
-        h2 { color: #1a365d; margin-bottom: 0.5rem; }
-        p { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
-        input { width: 90%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 4px; }
-        button { width: 95%; padding: 10px; background-color: #2b6cb0; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        * {
+            box-sizing: border-box;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            background-color: #f4f6f9; 
+            margin: 0; 
+            padding: 20px;
+        }
+
+        /* Login Card View */
+        .card { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            text-align: center; 
+            max-width: 400px; 
+            width: 100%; 
+        }
+        h2 { margin-bottom: 0.5rem; }
+        p.tagline { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+        }
+        button { 
+            width: 100%; 
+            padding: 10px; 
+            background-color: #2b6cb0; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 10px; 
+        }
         button:hover { background-color: #2c5282; }
+
+        /* SCADA Dashboard View (Initially Hidden) */
+        .dashboard-container {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .dash-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            background-color: #e53e3e;
+            color: white;
+        }
+        .status-badge.connected {
+            background-color: #38a169;
+        }
+
+        /* Telemetry Metric Cards */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+        .metric-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: left;
+        }
+        .metric-card label {
+            font-size: 0.75rem;
+            color: #718096;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .metric-card .val {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1a202c;
+        }
+        .metric-card .unit {
+            font-size: 0.85rem;
+            color: #a0aec0;
+        }
+
+        /* Console Log View */
+        .console {
+            background: #1a202c;
+            color: #48bb78;
+            font-family: monospace;
+            font-size: 0.8rem;
+            padding: 12px;
+            border-radius: 6px;
+            height: 150px;
+            overflow-y: auto;
+            text-align: left;
+        }
     </style>
 </head>
 <body>
-    <div class="card">
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="loginCard" class="card">
         <h2 style="color: #2e7d32;">InduSustain Connect</h2>
-        <p>Optimized | Efficient | Sustainable </p>
-        <form>
-            <input type="text" placeholder="Username / Email" required><br>
-            <input type="password" placeholder="Password" required><br>
+        <p class="tagline">Optimized | Efficient | Sustainable</p>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <input type="text" id="username" placeholder="Username / Email" required><br>
+            <input type="password" id="password" placeholder="Password" required><br>
             <button type="submit">Sign In</button>
         </form>
     </div>
+
+    <!-- 2. SCADA DASHBOARD (Revealed on Sign In) -->
+    <div id="dashboard" class="dashboard-container">
+        <div class="dash-header">
+            <div>
+                <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
+                <p class="tagline" style="margin: 0; margin-top: 4px;">Live SCADA Telemetry Console</p>
+            </div>
+            <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+        </div>
+
+        <div class="grid">
+            <div class="metric-card">
+                <label>Target Device</label>
+                <div id="devId" class="val">--</div>
+            </div>
+            <div class="metric-card">
+                <label>Battery Voltage</label>
+                <div id="battVolt" class="val">-- <span class="unit">V</span></div>
+            </div>
+            <div class="metric-card">
+                <label>Brush Speed</label>
+                <div id="brushRpm" class="val">-- <span class="unit">RPM</span></div>
+            </div>
+            <div class="metric-card">
+                <label>System Status</label>
+                <div id="sysStatus" class="val">--</div>
+            </div>
+        </div>
+
+        <label style="font-size: 0.8rem; font-weight: bold; color: #4a5568; display: block; margin-bottom: 5px;">
+            Raw Packet Terminal
+        </label>
+        <div id="consoleLog" class="console">> Waiting for authentication...</div>
+    </div>
+
+    <script>
+        const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
+        const TELEMETRY_TOPIC = 'telemetry/+/data';
+        let mqttClient = null;
+
+        function logToConsole(msg) {
+            const time = new Date().toLocaleTimeString();
+            const logBox = document.getElementById('consoleLog');
+            logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+
+            // Hide login form, display dashboard view
+            document.getElementById('loginCard').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+
+            // Connect over WSS via MQTT.js
+            initMqttConnection();
+        }
+
+        function initMqttConnection() {
+            logToConsole('Initiating WebSocket connection to WSS endpoint...');
+
+            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8);
+
+            mqttClient = mqtt.connect(MQTT_URL, {
+                clientId: clientId,
+                keepalive: 60,
+                reconnectPeriod: 3000,
+                clean: true
+            });
+
+            const statusBadge = document.getElementById('statusBadge');
+
+            mqttClient.on('connect', () => {
+                statusBadge.textContent = 'CONNECTED (WSS)';
+                statusBadge.classList.add('connected');
+                logToConsole(`Successfully connected as ${clientId}`);
+
+                // Subscribe to telemetry stream
+                mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
+                    if (!err) {
+                        logToConsole(`Subscribed to wildcard topic: ${TELEMETRY_TOPIC}`);
+                    } else {
+                        logToConsole(`Subscription failure: ${err.message}`);
+                    }
+                });
+            });
+
+            // Decode incoming JSON frames and update telemetry cards
+            mqttClient.on('message', (topic, payload) => {
+                try {
+                    const data = JSON.parse(payload.toString());
+                    logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
+
+                    if (data.device_id) {
+                        document.getElementById('devId').textContent = data.device_id;
+                    }
+                    if (data.battery_voltage !== undefined) {
+                        document.getElementById('battVolt').innerHTML = `${data.battery_voltage} <span class="unit">V</span>`;
+                    }
+                    if (data.brush_rpm !== undefined) {
+                        document.getElementById('brushRpm').innerHTML = `${data.brush_rpm} <span class="unit">RPM</span>`;
+                    }
+                    if (data.status_code !== undefined) {
+                        const statusElem = document.getElementById('sysStatus');
+                        if (data.status_code === 0) {
+                            statusElem.textContent = 'NOMINAL';
+                            statusElem.style.color = '#2e7d32';
+                        } else {
+                            statusElem.textContent = `FAULT (${data.status_code})`;
+                            statusElem.style.color = '#c53030';
+                        }
+                    }
+                } catch (e) {
+                    logToConsole(`Payload parse error: ${e.message}`);
+                }
+            });
+
+            mqttClient.on('offline', () => {
+                statusBadge.textContent = 'DISCONNECTED';
+                statusBadge.classList.remove('connected');
+                logToConsole('Connection dropped. Retrying...');
+            });
+
+            mqttClient.on('error', (err) => {
+                logToConsole(`MQTT Error: ${err.message}`);
+            });
+        }
+    </script>
 </body>
 </html>
