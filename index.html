@@ -13,7 +13,7 @@
             box-sizing: border-box;
         }
         body { 
-            font-family: Arial, sans-serif; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             display: flex; 
             justify-content: center; 
             align-items: center; 
@@ -23,109 +23,161 @@
             padding: 20px;
         }
 
-        /* Login Card View */
+        /* -------------------------------------------------------------
+           1. LOGIN CARD VIEW
+        ------------------------------------------------------------- */
         .card { 
             background: white; 
             padding: 2rem; 
-            border-radius: 8px; 
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            border-radius: 12px; 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); 
             text-align: center; 
             max-width: 400px; 
             width: 100%; 
         }
-        h2 { margin-bottom: 0.5rem; }
-        p.tagline { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        h2 { margin-bottom: 0.5rem; font-weight: 700; }
+        p.tagline { color: #4a5568; font-size: 0.85rem; margin-bottom: 1.5rem; letter-spacing: 0.5px; }
         input { 
             width: 100%; 
-            padding: 10px; 
+            padding: 12px; 
             margin: 8px 0; 
-            border: 1px solid #ccc; 
-            border-radius: 4px; 
+            border: 1px solid #cbd5e0; 
+            border-radius: 6px; 
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #2e7d32;
         }
         button { 
             width: 100%; 
-            padding: 10px; 
-            background-color: #2b6cb0; 
+            padding: 12px; 
+            background-color: #2e7d32; 
             color: white; 
             border: none; 
-            border-radius: 4px; 
+            border-radius: 6px; 
             font-weight: bold; 
+            font-size: 1rem;
             cursor: pointer; 
             margin-top: 10px; 
+            transition: background-color 0.2s;
         }
-        button:hover { background-color: #2c5282; }
+        button:hover { background-color: #1b5e20; }
 
-        /* SCADA Dashboard View (Initially Hidden) */
+        /* -------------------------------------------------------------
+           2. SCADA DASHBOARD VIEW
+        ------------------------------------------------------------- */
         .dashboard-container {
             display: none;
             width: 100%;
-            max-width: 950px;
+            max-width: 1000px;
             background: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
             padding: 2rem;
         }
         .dash-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #e2e8f0;
+            border-bottom: 2px solid #edf2f7;
             padding-bottom: 1rem;
             margin-bottom: 1.5rem;
         }
         .status-badge {
             padding: 6px 14px;
             border-radius: 20px;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             font-weight: bold;
             background-color: #e53e3e;
             color: white;
+            letter-spacing: 0.5px;
         }
         .status-badge.connected {
             background-color: #38a169;
         }
 
-        /* Dynamic Dynamic Telemetry Grid */
+        /* -------------------------------------------------------------
+           3. DYNAMIC EAV GRID CARDS
+        ------------------------------------------------------------- */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
             margin-bottom: 1.5rem;
         }
         .metric-card {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            padding: 15px;
+            border-radius: 8px;
+            padding: 16px;
             text-align: left;
-            transition: all 0.2s ease-in-out;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .metric-card.entity-card {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
         }
         .metric-card label {
-            font-size: 0.75rem;
-            color: #718096;
+            font-size: 0.72rem;
+            color: #64748b;
             text-transform: uppercase;
-            font-weight: bold;
+            font-weight: 700;
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
+            letter-spacing: 0.6px;
         }
         .metric-card .val {
-            font-size: 1.4rem;
-            font-weight: bold;
-            color: #1a202c;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
             word-break: break-word;
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .metric-card .unit {
+            font-size: 0.8rem;
+            color: #15803d;
+            font-weight: 600;
+            background: #dcfce7;
+            padding: 2px 7px;
+            border-radius: 4px;
+            border: 1px solid #bbf7d0;
         }
 
-        /* Console Log View */
-        .console {
-            background: #1a202c;
-            color: #48bb78;
-            font-family: monospace;
+        /* -------------------------------------------------------------
+           4. RAW TERMINAL CONSOLE
+        ------------------------------------------------------------- */
+        .console-container {
+            margin-top: 1rem;
+        }
+        .console-header {
             font-size: 0.8rem;
-            padding: 12px;
-            border-radius: 6px;
-            height: 150px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .console {
+            background: #0f172a;
+            color: #4ade80;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            padding: 14px;
+            border-radius: 8px;
+            height: 160px;
             overflow-y: auto;
             text-align: left;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
         }
     </style>
 </head>
@@ -134,43 +186,46 @@
     <!-- 1. LOGIN SCREEN -->
     <div id="loginCard" class="card">
         <h2 style="color: #2e7d32;">InduSustain Connect</h2>
-        <p class="tagline">Optimized | Efficient | Sustainable</p>
+        <p class="tagline">OPTIMIZED | EFFICIENT | SUSTAINABLE</p>
         <form id="loginForm" onsubmit="handleLogin(event)">
-            <input type="text" id="username" placeholder="Username / Email" required><br>
-            <input type="password" id="password" placeholder="Password" required><br>
+            <input type="text" id="username" placeholder="Username / Email" value="admin" required><br>
+            <input type="password" id="password" placeholder="Password" value="admin" required><br>
             <button type="submit">Sign In</button>
         </form>
     </div>
 
-    <!-- 2. SCADA DASHBOARD (Revealed on Sign In) -->
+    <!-- 2. SCADA DASHBOARD CONTAINER -->
     <div id="dashboard" class="dashboard-container">
         <div class="dash-header">
             <div>
                 <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
-                <p class="tagline" style="margin: 0; margin-top: 4px;">EAV Dynamic SCADA Telemetry</p>
+                <p class="tagline" style="margin: 0; margin-top: 4px;">Dynamic EAV SCADA Engine</p>
             </div>
-            <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+            <div id="statusBadge" class="status-badge">DISCONNECTED</div>
         </div>
 
-        <!-- Dynamic Grid Container where EAV Cards are appended -->
+        <!-- Dynamic Grid Container where EAV Cards arrive -->
         <div class="grid" id="telemetryGrid">
-            <div class="metric-card">
+            <div class="metric-card entity-card" id="entityCard">
                 <label>Entity / Device ID</label>
-                <div id="devId" class="val">Listening...</div>
+                <div id="devId" class="val" style="color: #15803d;">Waiting for packet...</div>
             </div>
         </div>
 
-        <label style="font-size: 0.8rem; font-weight: bold; color: #4a5568; display: block; margin-bottom: 5px;">
-            Raw Packet Terminal
-        </label>
-        <div id="consoleLog" class="console">> Waiting for authentication...</div>
+        <!-- Live MQTT Log Box -->
+        <div class="console-container">
+            <span class="console-header">Live Telemetry Terminal</span>
+            <div id="consoleLog" class="console">> Waiting for authentication...</div>
+        </div>
     </div>
 
-    <!-- 3. UPDATED DYNAMIC EAV JAVASCRIPT LOGIC -->
+    <!-- 3. EAV DYNAMIC ENGINE SCRIPT -->
     <script>
         const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
         const TELEMETRY_TOPIC = 'telemetry/+/data';
+        
         let mqttClient = null;
+        let currentEntity = null;
 
         function logToConsole(msg) {
             const time = new Date().toLocaleTimeString();
@@ -178,14 +233,39 @@
             logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
         }
 
+        /**
+         * Extracts Label and Unit from key names like:
+         * "Active Power(KW) "  --> Label: "Active Power", Unit: "KW"
+         * "battery_voltage"    --> Label: "battery voltage", Unit: ""
+         */
+        function parseAttributeMeta(rawKey) {
+            let label = rawKey.replace(/_/g, ' ').trim();
+            let unit = '';
+
+            const unitMatch = label.match(/\((.*?)\)/);
+            if (unitMatch) {
+                unit = unitMatch[1].trim();
+                label = label.replace(/\((.*?)\)/, '').trim();
+            }
+
+            return { label, unit };
+        }
+
+        /**
+         * Converts keys into valid HTML DOM element IDs
+         * "Active Power(KW) " --> "attr-active-power-kw-"
+         */
+        function sanitizeId(key) {
+            return 'attr-' + key.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+        }
+
         function handleLogin(event) {
             event.preventDefault();
 
-            // Hide login form, show dashboard view
+            // Transition UI views
             document.getElementById('loginCard').style.display = 'none';
             document.getElementById('dashboard').style.display = 'block';
 
-            // Connect over WSS via MQTT.js
             initMqttConnection();
         }
 
@@ -208,7 +288,6 @@
                 statusBadge.classList.add('connected');
                 logToConsole(`Successfully connected as ${clientId}`);
 
-                // Subscribe to telemetry stream
                 mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
                     if (!err) {
                         logToConsole(`Subscribed to wildcard topic: ${TELEMETRY_TOPIC}`);
@@ -218,43 +297,58 @@
                 });
             });
 
-            // EAV Dynamic Payload Parsing
+            // -------------------------------------------------------------
+            // DYNAMIC EAV TELEMETRY PARSER
+            // -------------------------------------------------------------
             mqttClient.on('message', (topic, payload) => {
                 try {
                     const data = JSON.parse(payload.toString());
                     logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
 
-                    // 1. ENTITY Extraction
+                    // 1. EXTRACT ENTITY (From payload device_id or MQTT topic segment)
                     const entityId = data.device_id || topic.split('/')[1] || 'Unknown-Device';
-                    document.getElementById('devId').textContent = entityId;
-
-                    // 2. ATTRIBUTE & VALUE Dynamic Rendering
                     const gridContainer = document.getElementById('telemetryGrid');
 
-                    Object.entries(data).forEach(([attribute, value]) => {
-                        // Skip entity identifiers or metadata timestamps from creating redundant cards
-                        if (attribute === 'device_id' || attribute === 'timestamp') return;
+                    // Reset attribute cards if a new physical device transmits
+                    if (currentEntity && currentEntity !== entityId) {
+                        gridContainer.innerHTML = `
+                            <div class="metric-card entity-card" id="entityCard">
+                                <label>Entity / Device ID</label>
+                                <div id="devId" class="val" style="color: #15803d;">${entityId}</div>
+                            </div>`;
+                    }
+                    currentEntity = entityId;
+                    document.getElementById('devId').textContent = entityId;
 
-                        let card = document.getElementById(`attr-${attribute}`);
+                    // 2. UNPACK ATTRIBUTES & VALUES DYNAMICALLY
+                    Object.entries(data).forEach(([rawAttributeKey, value]) => {
+                        // Skip Entity key or timestamps from generating duplicate metric cards
+                        if (rawAttributeKey === 'device_id' || rawAttributeKey === 'timestamp') return;
 
-                        // If card for this ATTRIBUTE doesn't exist yet, dynamically build it
+                        const cardId = sanitizeId(rawAttributeKey);
+                        let card = document.getElementById(cardId);
+
+                        // If the card for this Attribute doesn't exist yet, dynamically construct it
                         if (!card) {
                             card = document.createElement('div');
                             card.className = 'metric-card';
-                            card.id = `attr-${attribute}`;
-                            
-                            // Format attribute string (e.g., 'battery_voltage' -> 'BATTERY VOLTAGE')
-                            const formattedLabel = attribute.replace(/_/g, ' ');
+                            card.id = cardId;
+
+                            const { label, unit } = parseAttributeMeta(rawAttributeKey);
+                            const unitHtml = unit ? `<span class="unit">${unit}</span>` : '';
 
                             card.innerHTML = `
-                                <label>${formattedLabel}</label>
-                                <div class="val" id="val-${attribute}">--</div>
+                                <label>${label}</label>
+                                <div class="val">
+                                    <span id="val-${cardId}">--</span>
+                                    ${unitHtml}
+                                </div>
                             `;
                             gridContainer.appendChild(card);
                         }
 
-                        // Update VALUE
-                        document.getElementById(`val-${attribute}`).textContent = value;
+                        // Update the Value binding
+                        document.getElementById(`val-${cardId}`).textContent = value;
                     });
 
                 } catch (e) {
