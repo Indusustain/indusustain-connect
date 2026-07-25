@@ -59,7 +59,7 @@
         .dashboard-container {
             display: none;
             width: 100%;
-            max-width: 900px;
+            max-width: 950px;
             background: white;
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
@@ -85,10 +85,10 @@
             background-color: #38a169;
         }
 
-        /* Telemetry Metric Cards */
+        /* Dynamic Dynamic Telemetry Grid */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
             margin-bottom: 1.5rem;
         }
@@ -98,6 +98,7 @@
             border-radius: 6px;
             padding: 15px;
             text-align: left;
+            transition: all 0.2s ease-in-out;
         }
         .metric-card label {
             font-size: 0.75rem;
@@ -108,13 +109,10 @@
             margin-bottom: 5px;
         }
         .metric-card .val {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: bold;
             color: #1a202c;
-        }
-        .metric-card .unit {
-            font-size: 0.85rem;
-            color: #a0aec0;
+            word-break: break-word;
         }
 
         /* Console Log View */
@@ -149,27 +147,16 @@
         <div class="dash-header">
             <div>
                 <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
-                <p class="tagline" style="margin: 0; margin-top: 4px;">Live SCADA Telemetry Console</p>
+                <p class="tagline" style="margin: 0; margin-top: 4px;">EAV Dynamic SCADA Telemetry</p>
             </div>
             <div id="statusBadge" class="status-badge">Connecting WSS...</div>
         </div>
 
-        <div class="grid">
+        <!-- Dynamic Grid Container where EAV Cards are appended -->
+        <div class="grid" id="telemetryGrid">
             <div class="metric-card">
-                <label>Target Device</label>
-                <div id="devId" class="val">--</div>
-            </div>
-            <div class="metric-card">
-                <label>Battery Voltage</label>
-                <div id="battVolt" class="val">-- <span class="unit">V</span></div>
-            </div>
-            <div class="metric-card">
-                <label>Brush Speed</label>
-                <div id="brushRpm" class="val">-- <span class="unit">RPM</span></div>
-            </div>
-            <div class="metric-card">
-                <label>System Status</label>
-                <div id="sysStatus" class="val">--</div>
+                <label>Entity / Device ID</label>
+                <div id="devId" class="val">Listening...</div>
             </div>
         </div>
 
@@ -179,6 +166,7 @@
         <div id="consoleLog" class="console">> Waiting for authentication...</div>
     </div>
 
+    <!-- 3. UPDATED DYNAMIC EAV JAVASCRIPT LOGIC -->
     <script>
         const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
         const TELEMETRY_TOPIC = 'telemetry/+/data';
@@ -193,7 +181,7 @@
         function handleLogin(event) {
             event.preventDefault();
 
-            // Hide login form, display dashboard view
+            // Hide login form, show dashboard view
             document.getElementById('loginCard').style.display = 'none';
             document.getElementById('dashboard').style.display = 'block';
 
@@ -230,31 +218,45 @@
                 });
             });
 
-            // Decode incoming JSON frames and update telemetry cards
+            // EAV Dynamic Payload Parsing
             mqttClient.on('message', (topic, payload) => {
                 try {
                     const data = JSON.parse(payload.toString());
                     logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
 
-                    if (data.device_id) {
-                        document.getElementById('devId').textContent = data.device_id;
-                    }
-                    if (data.battery_voltage !== undefined) {
-                        document.getElementById('battVolt').innerHTML = `${data.battery_voltage} <span class="unit">V</span>`;
-                    }
-                    if (data.brush_rpm !== undefined) {
-                        document.getElementById('brushRpm').innerHTML = `${data.brush_rpm} <span class="unit">RPM</span>`;
-                    }
-                    if (data.status_code !== undefined) {
-                        const statusElem = document.getElementById('sysStatus');
-                        if (data.status_code === 0) {
-                            statusElem.textContent = 'NOMINAL';
-                            statusElem.style.color = '#2e7d32';
-                        } else {
-                            statusElem.textContent = `FAULT (${data.status_code})`;
-                            statusElem.style.color = '#c53030';
+                    // 1. ENTITY Extraction
+                    const entityId = data.device_id || topic.split('/')[1] || 'Unknown-Device';
+                    document.getElementById('devId').textContent = entityId;
+
+                    // 2. ATTRIBUTE & VALUE Dynamic Rendering
+                    const gridContainer = document.getElementById('telemetryGrid');
+
+                    Object.entries(data).forEach(([attribute, value]) => {
+                        // Skip entity identifiers or metadata timestamps from creating redundant cards
+                        if (attribute === 'device_id' || attribute === 'timestamp') return;
+
+                        let card = document.getElementById(`attr-${attribute}`);
+
+                        // If card for this ATTRIBUTE doesn't exist yet, dynamically build it
+                        if (!card) {
+                            card = document.createElement('div');
+                            card.className = 'metric-card';
+                            card.id = `attr-${attribute}`;
+                            
+                            // Format attribute string (e.g., 'battery_voltage' -> 'BATTERY VOLTAGE')
+                            const formattedLabel = attribute.replace(/_/g, ' ');
+
+                            card.innerHTML = `
+                                <label>${formattedLabel}</label>
+                                <div class="val" id="val-${attribute}">--</div>
+                            `;
+                            gridContainer.appendChild(card);
                         }
-                    }
+
+                        // Update VALUE
+                        document.getElementById(`val-${attribute}`).textContent = value;
+                    });
+
                 } catch (e) {
                     logToConsole(`Payload parse error: ${e.message}`);
                 }
