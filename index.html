@@ -235,8 +235,8 @@
 
         /**
          * Extracts Label and Unit from key names like:
-         * "Active Power(KW) "  --> Label: "Active Power", Unit: "KW"
-         * "battery_voltage"    --> Label: "battery voltage", Unit: ""
+         * "Active Power(KW)"   --> Label: "Active Power", Unit: "KW"
+         * "battery_voltage(V)" --> Label: "battery voltage", Unit: "V"
          */
         function parseAttributeMeta(rawKey) {
             let label = rawKey.replace(/_/g, ' ').trim();
@@ -253,7 +253,7 @@
 
         /**
          * Converts keys into valid HTML DOM element IDs
-         * "Active Power(KW) " --> "attr-active-power-kw-"
+         * "Active Power(KW)" --> "attr-active-power-kw-"
          */
         function sanitizeId(key) {
             return 'attr-' + key.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
@@ -272,7 +272,8 @@
         function initMqttConnection() {
             logToConsole('Initiating WebSocket connection to WSS endpoint...');
 
-            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8);
+            // Append timestamp to ensure a fresh session on every browser refresh
+            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8) + '_' + Date.now();
 
             mqttClient = mqtt.connect(MQTT_URL, {
                 clientId: clientId,
@@ -301,19 +302,11 @@
             // DYNAMIC EAV TELEMETRY PARSER
             // -------------------------------------------------------------
             mqttClient.on('message', (topic, payload) => {
-                Object.entries(data).forEach(([rawAttributeKey, value]) => {
-                // Exclude metadata keys from rendering as dynamic metric cards
-                if (
-                    rawAttributeKey === 'device_id' || 
-                    rawAttributeKey === 'entity_type' || 
-                    rawAttributeKey === 'timestamp'
-                    ) return;
-
-                // Build metric cards dynamically for all operational attributes...
-                });
                 try {
-                    const data = JSON.parse(payload.toString());
-                    logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
+                    const rawString = payload.toString();
+                    logToConsole(`Frame on [${topic}]: ${rawString}`);
+                    
+                    const data = JSON.parse(rawString);
 
                     // 1. EXTRACT ENTITY (From payload device_id or MQTT topic segment)
                     const entityId = data.device_id || topic.split('/')[1] || 'Unknown-Device';
@@ -332,8 +325,12 @@
 
                     // 2. UNPACK ATTRIBUTES & VALUES DYNAMICALLY
                     Object.entries(data).forEach(([rawAttributeKey, value]) => {
-                        // Skip Entity key or timestamps from generating duplicate metric cards
-                        if (rawAttributeKey === 'device_id' || rawAttributeKey === 'timestamp') return;
+                        // Skip metadata keys from generating metric cards
+                        if (
+                            rawAttributeKey === 'device_id' || 
+                            rawAttributeKey === 'entity_type' || 
+                            rawAttributeKey === 'timestamp'
+                        ) return;
 
                         const cardId = sanitizeId(rawAttributeKey);
                         let card = document.getElementById(cardId);
