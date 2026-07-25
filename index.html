@@ -301,6 +301,16 @@
             // DYNAMIC EAV TELEMETRY PARSER
             // -------------------------------------------------------------
             mqttClient.on('message', (topic, payload) => {
+                Object.entries(data).forEach(([rawAttributeKey, value]) => {
+                // Exclude metadata keys from rendering as dynamic metric cards
+                if (
+                    rawAttributeKey === 'device_id' || 
+                    rawAttributeKey === 'entity_type' || 
+                    rawAttributeKey === 'timestamp'
+                    ) return;
+
+                // Build metric cards dynamically for all operational attributes...
+                });
                 try {
                     const data = JSON.parse(payload.toString());
                     logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
