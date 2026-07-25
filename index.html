@@ -18,22 +18,27 @@
             justify-content: center; 
             align-items: center; 
             min-height: 100vh; 
-            background-color: #f4f6f9; 
+            background: #f4f6f9; 
             margin: 0; 
             padding: 20px;
+            transition: background 0.3s ease;
+        }
+        body.login-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url('asset/SCADA_img.jpeg') center/cover no-repeat;
         }
 
         /* -------------------------------------------------------------
            1. LOGIN CARD VIEW
         ------------------------------------------------------------- */
         .card { 
-            background: white; 
+            background: rgba(255, 255, 255, 0.95); 
             padding: 2rem; 
             border-radius: 12px; 
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); 
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.15); 
             text-align: center; 
             max-width: 400px; 
             width: 100%; 
+            backdrop-filter: blur(6px);
         }
         h2 { margin-bottom: 0.5rem; font-weight: 700; }
         p.tagline { color: #4a5568; font-size: 0.85rem; margin-bottom: 1.5rem; letter-spacing: 0.5px; }
@@ -64,6 +69,16 @@
             transition: background-color 0.2s;
         }
         button:hover { background-color: #1b5e20; }
+        .logout-btn {
+            padding: 8px 14px;
+            background-color: #c53030;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .logout-btn:hover { background-color: #9b2c2c; }
 
         /* -------------------------------------------------------------
            2. SCADA DASHBOARD VIEW
@@ -181,11 +196,11 @@
         }
     </style>
 </head>
-<body>
+<body class="login-bg">
 
     <!-- 1. LOGIN SCREEN -->
     <div id="loginCard" class="card">
-        <h2 style="color: #2e7d32;">InduSustain Connect</h2>
+        <h2 style="color: #2e7d32;">InduSustain Systems</h2>
         <p class="tagline">OPTIMIZED | EFFICIENT | SUSTAINABLE</p>
         <form id="loginForm" onsubmit="handleLogin(event)">
             <input type="text" id="username" placeholder="Username / Email" value="admin" required><br>
@@ -198,10 +213,13 @@
     <div id="dashboard" class="dashboard-container">
         <div class="dash-header">
             <div>
-                <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
+                <h2 style="color: #2e7d32; margin: 0;">InduSustain Systems</h2>
                 <p class="tagline" style="margin: 0; margin-top: 4px;">Dynamic EAV SCADA Engine</p>
             </div>
-            <div id="statusBadge" class="status-badge">DISCONNECTED</div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+                <div id="statusBadge" class="status-badge">DISCONNECTED</div>
+            </div>
         </div>
 
         <!-- Dynamic Grid Container where EAV Cards arrive -->
@@ -223,14 +241,68 @@
     <script>
         const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
         const TELEMETRY_TOPIC = 'telemetry/+/data';
+        const STORAGE_KEY = 'indusustainTelemetryState';
         
         let mqttClient = null;
         let currentEntity = null;
+
+        function saveDashboardState() {
+            const telemetryGrid = document.getElementById('telemetryGrid');
+            const consoleLog = document.getElementById('consoleLog');
+            const statusBadge = document.getElementById('statusBadge');
+
+            const state = {
+                entityId: currentEntity,
+                telemetryHtml: telemetryGrid ? telemetryGrid.innerHTML : '',
+                consoleHtml: consoleLog ? consoleLog.innerHTML : '',
+                statusText: statusBadge ? statusBadge.textContent : 'DISCONNECTED',
+                statusConnected: statusBadge ? statusBadge.classList.contains('connected') : false
+            };
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function restoreDashboardState() {
+            try {
+                const savedState = localStorage.getItem(STORAGE_KEY);
+                if (!savedState) return;
+
+                const state = JSON.parse(savedState);
+                const telemetryGrid = document.getElementById('telemetryGrid');
+                const consoleLog = document.getElementById('consoleLog');
+                const statusBadge = document.getElementById('statusBadge');
+
+                if (telemetryGrid && state.telemetryHtml) {
+                    telemetryGrid.innerHTML = state.telemetryHtml;
+                }
+                if (consoleLog && state.consoleHtml) {
+                    consoleLog.innerHTML = state.consoleHtml;
+                }
+                if (state.entityId) {
+                    currentEntity = state.entityId;
+                    const devId = document.getElementById('devId');
+                    if (devId) {
+                        devId.textContent = state.entityId;
+                    }
+                }
+                if (statusBadge) {
+                    statusBadge.textContent = state.statusText || 'DISCONNECTED';
+                    if (state.statusConnected) {
+                        statusBadge.classList.add('connected');
+                    } else {
+                        statusBadge.classList.remove('connected');
+                    }
+                }
+            } catch (e) {
+                console.warn('Unable to restore telemetry state', e);
+            }
+        }
 
         function logToConsole(msg) {
             const time = new Date().toLocaleTimeString();
             const logBox = document.getElementById('consoleLog');
             logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+            saveDashboardState();
         }
 
         /**
@@ -262,11 +334,28 @@
         function handleLogin(event) {
             event.preventDefault();
 
-            // Transition UI views
+            document.body.classList.remove('login-bg');
             document.getElementById('loginCard').style.display = 'none';
             document.getElementById('dashboard').style.display = 'block';
 
+            restoreDashboardState();
             initMqttConnection();
+        }
+
+        function handleLogout() {
+            if (mqttClient) {
+                try {
+                    mqttClient.end(true);
+                } catch (e) {
+                    console.warn('MQTT disconnect warning', e);
+                }
+                mqttClient = null;
+            }
+
+            document.getElementById('loginCard').style.display = 'block';
+            document.getElementById('dashboard').style.display = 'none';
+            document.body.classList.add('login-bg');
+            saveDashboardState();
         }
 
         function initMqttConnection() {
@@ -287,6 +376,7 @@
             mqttClient.on('connect', () => {
                 statusBadge.textContent = 'CONNECTED (WSS)';
                 statusBadge.classList.add('connected');
+                saveDashboardState();
                 logToConsole(`Successfully connected as ${clientId}`);
 
                 mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
@@ -358,6 +448,8 @@
                         document.getElementById(`val-${cardId}`).textContent = value;
                     });
 
+                    saveDashboardState();
+
                 } catch (e) {
                     logToConsole(`Payload parse error: ${e.message}`);
                 }
@@ -366,13 +458,18 @@
             mqttClient.on('offline', () => {
                 statusBadge.textContent = 'DISCONNECTED';
                 statusBadge.classList.remove('connected');
+                saveDashboardState();
                 logToConsole('Connection dropped. Retrying...');
             });
 
             mqttClient.on('error', (err) => {
+                saveDashboardState();
                 logToConsole(`MQTT Error: ${err.message}`);
             });
         }
+
+        document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+        restoreDashboardState();
     </script>
 </body>
 </html>
