@@ -55,6 +55,15 @@
         }
         button:hover { background-color: #2c5282; }
 
+        .btn-logout {
+            background-color: #e53e3e;
+            width: auto;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            margin-top: 0;
+        }
+        .btn-logout:hover { background-color: #c53030; }
+
         /* SCADA Dashboard View (Initially Hidden) */
         .dashboard-container {
             display: none;
@@ -72,6 +81,11 @@
             border-bottom: 2px solid #e2e8f0;
             padding-bottom: 1rem;
             margin-bottom: 1.5rem;
+        }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .status-badge {
             padding: 6px 14px;
@@ -144,14 +158,17 @@
         </form>
     </div>
 
-    <!-- 2. SCADA DASHBOARD (Revealed on Sign In) -->
+    <!-- 2. SCADA DASHBOARD (Revealed on Sign In or Session Restore) -->
     <div id="dashboard" class="dashboard-container">
         <div class="dash-header">
             <div>
                 <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
                 <p class="tagline" style="margin: 0; margin-top: 4px;">Live SCADA Telemetry Console</p>
             </div>
-            <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+            <div class="header-controls">
+                <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+                <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+            </div>
         </div>
 
         <div class="grid">
@@ -181,29 +198,116 @@
 
     <script>
         const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
+        const API_HISTORY_URL = 'https://api.connect.indusustain.co.in/api/v1/telemetry/history';
         const TELEMETRY_TOPIC = 'telemetry/+/data';
+        const CACHE_KEY = 'indusustain_last_telemetry';
+        const AUTH_KEY = 'indusustain_auth_session';
+
         let mqttClient = null;
 
         function logToConsole(msg) {
             const time = new Date().toLocaleTimeString();
             const logBox = document.getElementById('consoleLog');
-            logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+            if (logBox) {
+                logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+            }
+        }
+
+        // --- Persistent UI Rendering ---
+        function updateTelemetryUI(data) {
+            if (!data) return;
+
+            if (data.device_id) {
+                document.getElementById('devId').textContent = data.device_id;
+            }
+
+            // Supports both root JSON keys or Go API nested metrics structure
+            const metrics = data.metrics || data;
+
+            if (metrics.battery_voltage !== undefined) {
+                document.getElementById('battVolt').innerHTML = `${metrics.battery_voltage} <span class="unit">V</span>`;
+            }
+            if (metrics.brush_rpm !== undefined) {
+                document.getElementById('brushRpm').innerHTML = `${metrics.brush_rpm} <span class="unit">RPM</span>`;
+            }
+            if (data.status_code !== undefined || metrics.status_code !== undefined) {
+                const statusCode = data.status_code !== undefined ? data.status_code : metrics.status_code;
+                const statusElem = document.getElementById('sysStatus');
+                if (statusCode === 0) {
+                    statusElem.textContent = 'NOMINAL';
+                    statusElem.style.color = '#2e7d32';
+                } else {
+                    statusElem.textContent = `FAULT (${statusCode})`;
+                    statusElem.style.color = '#c53030';
+                }
+            }
+
+            // Cache latest frame locally
+            localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        }
+
+        // --- Load Cached or Ground Truth State ---
+        async function loadLastKnownState() {
+            // 1. Read local storage cache instantly (0ms latency)
+            const cachedData = localStorage.getItem(CACHE_KEY);
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    logToConsole('Restored last telemetry frame from local browser storage.');
+                    updateTelemetryUI(parsed);
+                } catch (e) {
+                    console.error('Failed to parse cached telemetry:', e);
+                }
+            }
+
+            // 2. Fetch ground-truth historical record from TimescaleDB API
+            try {
+                const response = await fetch(API_HISTORY_URL);
+                if (response.ok) {
+                    const history = await response.json();
+                    if (history && history.length > 0) {
+                        logToConsole('Synced latest telemetry from TimescaleDB historical endpoint.');
+                        updateTelemetryUI(history[0]);
+                    }
+                }
+            } catch (err) {
+                logToConsole(`API Sync Notice: ${err.message}. Showing local cache.`);
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('loginCard').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+
+            // Restore UI instantly
+            loadLastKnownState();
+
+            // Connect MQTT live stream
+            initMqttConnection();
         }
 
         function handleLogin(event) {
             event.preventDefault();
+            localStorage.setItem(AUTH_KEY, 'true');
+            showDashboard();
+        }
 
-            // Hide login form, display dashboard view
-            document.getElementById('loginCard').style.display = 'none';
-            document.getElementById('dashboard').style.display = 'block';
+        function handleLogout() {
+            // Disconnect MQTT client cleanly
+            if (mqttClient) {
+                mqttClient.end();
+            }
+            localStorage.removeItem(AUTH_KEY);
 
-            // Connect over WSS via MQTT.js
-            initMqttConnection();
+            // Switch view back to Login screen
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('loginCard').style.display = 'block';
         }
 
         function initMqttConnection() {
-            logToConsole('Initiating WebSocket connection to WSS endpoint...');
+            if (mqttClient && mqttClient.connected) return;
 
+            logToConsole('Initiating WebSocket connection to WSS endpoint...');
             const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8);
 
             mqttClient = mqtt.connect(MQTT_URL, {
@@ -220,41 +324,20 @@
                 statusBadge.classList.add('connected');
                 logToConsole(`Successfully connected as ${clientId}`);
 
-                // Subscribe to telemetry stream
                 mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
                     if (!err) {
-                        logToConsole(`Subscribed to wildcard topic: ${TELEMETRY_TOPIC}`);
+                        logToConsole(`Subscribed to topic: ${TELEMETRY_TOPIC}`);
                     } else {
                         logToConsole(`Subscription failure: ${err.message}`);
                     }
                 });
             });
 
-            // Decode incoming JSON frames and update telemetry cards
             mqttClient.on('message', (topic, payload) => {
                 try {
                     const data = JSON.parse(payload.toString());
                     logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
-
-                    if (data.device_id) {
-                        document.getElementById('devId').textContent = data.device_id;
-                    }
-                    if (data.battery_voltage !== undefined) {
-                        document.getElementById('battVolt').innerHTML = `${data.battery_voltage} <span class="unit">V</span>`;
-                    }
-                    if (data.brush_rpm !== undefined) {
-                        document.getElementById('brushRpm').innerHTML = `${data.brush_rpm} <span class="unit">RPM</span>`;
-                    }
-                    if (data.status_code !== undefined) {
-                        const statusElem = document.getElementById('sysStatus');
-                        if (data.status_code === 0) {
-                            statusElem.textContent = 'NOMINAL';
-                            statusElem.style.color = '#2e7d32';
-                        } else {
-                            statusElem.textContent = `FAULT (${data.status_code})`;
-                            statusElem.style.color = '#c53030';
-                        }
-                    }
+                    updateTelemetryUI(data);
                 } catch (e) {
                     logToConsole(`Payload parse error: ${e.message}`);
                 }
@@ -270,6 +353,14 @@
                 logToConsole(`MQTT Error: ${err.message}`);
             });
         }
+
+        // --- Auto-restore Session on Page Refresh ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const isAuth = localStorage.getItem(AUTH_KEY);
+            if (isAuth === 'true') {
+                showDashboard();
+            }
+        });
     </script>
 </body>
 </html>
