@@ -215,36 +215,58 @@
 
         // --- Persistent UI Rendering ---
         function updateTelemetryUI(data) {
-            if (!data) return;
+    if (!data) return;
 
-            if (data.device_id) {
-                document.getElementById('devId').textContent = data.device_id;
-            }
+    // Support both direct JSON payloads and nested TimescaleDB DB objects
+    const metrics = data.metrics || data;
 
-            // Supports both root JSON keys or Go API nested metrics structure
-            const metrics = data.metrics || data;
+    // 1. Target Device & Entity Type
+    if (data.device_id) {
+        document.getElementById('devId').textContent = data.device_id;
+    }
 
-            if (metrics.battery_voltage !== undefined) {
-                document.getElementById('battVolt').innerHTML = `${metrics.battery_voltage} <span class="unit">V</span>`;
-            }
-            if (metrics.brush_rpm !== undefined) {
-                document.getElementById('brushRpm').innerHTML = `${metrics.brush_rpm} <span class="unit">RPM</span>`;
-            }
-            if (data.status_code !== undefined || metrics.status_code !== undefined) {
-                const statusCode = data.status_code !== undefined ? data.status_code : metrics.status_code;
-                const statusElem = document.getElementById('sysStatus');
-                if (statusCode === 0) {
-                    statusElem.textContent = 'NOMINAL';
-                    statusElem.style.color = '#2e7d32';
-                } else {
-                    statusElem.textContent = `FAULT (${statusCode})`;
-                    statusElem.style.color = '#c53030';
-                }
-            }
+    // 2. Battery Voltage (Handles both "battery_voltage(V)" and "battery_voltage")
+    const voltVal = metrics["battery_voltage(V)"] !== undefined 
+        ? metrics["battery_voltage(V)"] 
+        : metrics.battery_voltage;
 
-            // Cache latest frame locally
-            localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    if (voltVal !== undefined) {
+        document.getElementById('battVolt').innerHTML = `${voltVal} <span class="unit">V</span>`;
+    }
+
+    // 3. Dynamic Metric 2: Brush RPM (ARCS) OR State of Charge / Active Power (BESS)
+    const rpmElem = document.getElementById('brushRpm');
+    
+    if (metrics.brush_rpm !== undefined) {
+        rpmElem.previousElementSibling.textContent = "Brush Speed"; // Update Label
+        rpmElem.innerHTML = `${metrics.brush_rpm} <span class="unit">RPM</span>`;
+    } else if (metrics["soc(%)"] !== undefined) {
+        rpmElem.previousElementSibling.textContent = "State of Charge"; // Update Label
+        rpmElem.innerHTML = `${metrics["soc(%)"]} <span class="unit">%</span>`;
+    } else if (metrics["active_power(kW)"] !== undefined) {
+        rpmElem.previousElementSibling.textContent = "Active Power"; // Update Label
+        rpmElem.innerHTML = `${metrics["active_power(kW)"]} <span class="unit">kW</span>`;
+    }
+
+    // 4. System Status (Handles both "system_status" and "status_code")
+    const statusCode = metrics.system_status !== undefined 
+        ? metrics.system_status 
+        : (data.status_code !== undefined ? data.status_code : metrics.status_code);
+
+    if (statusCode !== undefined) {
+        const statusElem = document.getElementById('sysStatus');
+        if (statusCode === 0 || statusCode === 1) { // 1 = Active/Nominal for BESS
+            statusElem.textContent = 'NOMINAL';
+            statusElem.style.color = '#2e7d32';
+        } else {
+            statusElem.textContent = `FAULT (${statusCode})`;
+            statusElem.style.color = '#c53030';
         }
+    }
+
+    // 5. Cache complete frame locally for offline refresh state
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+}
 
         // --- Load Cached or Ground Truth State ---
         async function loadLastKnownState() {
