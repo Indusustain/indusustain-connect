@@ -13,356 +13,302 @@
             box-sizing: border-box;
         }
         body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            font-family: Arial, sans-serif; 
             display: flex; 
             justify-content: center; 
             align-items: center; 
             min-height: 100vh; 
-            background: #f4f6f9; 
+            background-color: #f4f6f9; 
             margin: 0; 
             padding: 20px;
-            transition: background 0.3s ease;
-        }
-        body.login-bg {
-            background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url('asset/SCADA_img.jpeg') center/cover no-repeat;
         }
 
-        /* -------------------------------------------------------------
-           1. LOGIN CARD VIEW
-        ------------------------------------------------------------- */
+        /* Login Card View */
         .card { 
-            background: rgba(255, 255, 255, 0.95); 
+            background: white; 
             padding: 2rem; 
-            border-radius: 12px; 
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.15); 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
             text-align: center; 
             max-width: 400px; 
             width: 100%; 
-            backdrop-filter: blur(6px);
         }
-        h2 { margin-bottom: 0.5rem; font-weight: 700; }
-        p.tagline { color: #4a5568; font-size: 0.85rem; margin-bottom: 1.5rem; letter-spacing: 0.5px; }
+        h2 { margin-bottom: 0.5rem; }
+        p.tagline { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
         input { 
             width: 100%; 
-            padding: 12px; 
+            padding: 10px; 
             margin: 8px 0; 
-            border: 1px solid #cbd5e0; 
-            border-radius: 6px; 
-            font-size: 0.95rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        input:focus {
-            border-color: #2e7d32;
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
         }
         button { 
             width: 100%; 
-            padding: 12px; 
-            background-color: #2e7d32; 
+            padding: 10px; 
+            background-color: #2b6cb0; 
             color: white; 
             border: none; 
-            border-radius: 6px; 
+            border-radius: 4px; 
             font-weight: bold; 
-            font-size: 1rem;
             cursor: pointer; 
             margin-top: 10px; 
-            transition: background-color 0.2s;
         }
-        button:hover { background-color: #1b5e20; }
-        .logout-btn {
-            padding: 8px 14px;
-            background-color: #c53030;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .logout-btn:hover { background-color: #9b2c2c; }
+        button:hover { background-color: #2c5282; }
 
-        /* -------------------------------------------------------------
-           2. SCADA DASHBOARD VIEW
-        ------------------------------------------------------------- */
+        .btn-logout {
+            background-color: #e53e3e;
+            width: auto;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            margin-top: 0;
+        }
+        .btn-logout:hover { background-color: #c53030; }
+
+        /* SCADA Dashboard View (Initially Hidden) */
         .dashboard-container {
             display: none;
             width: 100%;
-            max-width: 1000px;
+            max-width: 900px;
             background: white;
-            border-radius: 12px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
             padding: 2rem;
         }
         .dash-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #edf2f7;
+            border-bottom: 2px solid #e2e8f0;
             padding-bottom: 1rem;
             margin-bottom: 1.5rem;
+        }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .status-badge {
             padding: 6px 14px;
             border-radius: 20px;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
             font-weight: bold;
             background-color: #e53e3e;
             color: white;
-            letter-spacing: 0.5px;
         }
         .status-badge.connected {
             background-color: #38a169;
         }
 
-        /* -------------------------------------------------------------
-           3. DYNAMIC EAV GRID CARDS
-        ------------------------------------------------------------- */
+        /* Telemetry Metric Cards */
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
             margin-bottom: 1.5rem;
         }
         .metric-card {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 16px;
+            border-radius: 6px;
+            padding: 15px;
             text-align: left;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-        .metric-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        }
-        .metric-card.entity-card {
-            background: #f0fdf4;
-            border-color: #bbf7d0;
         }
         .metric-card label {
-            font-size: 0.72rem;
-            color: #64748b;
+            font-size: 0.75rem;
+            color: #718096;
             text-transform: uppercase;
-            font-weight: 700;
+            font-weight: bold;
             display: block;
-            margin-bottom: 6px;
-            letter-spacing: 0.6px;
+            margin-bottom: 5px;
         }
         .metric-card .val {
-            font-size: 1.35rem;
-            font-weight: 700;
-            color: #0f172a;
-            word-break: break-word;
-            display: flex;
-            align-items: baseline;
-            gap: 6px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1a202c;
         }
         .metric-card .unit {
-            font-size: 0.8rem;
-            color: #15803d;
-            font-weight: 600;
-            background: #dcfce7;
-            padding: 2px 7px;
-            border-radius: 4px;
-            border: 1px solid #bbf7d0;
+            font-size: 0.85rem;
+            color: #a0aec0;
         }
 
-        /* -------------------------------------------------------------
-           4. RAW TERMINAL CONSOLE
-        ------------------------------------------------------------- */
-        .console-container {
-            margin-top: 1rem;
-        }
-        .console-header {
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 6px;
-            display: block;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
+        /* Console Log View */
         .console {
-            background: #0f172a;
-            color: #4ade80;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.82rem;
-            line-height: 1.5;
-            padding: 14px;
-            border-radius: 8px;
-            height: 160px;
+            background: #1a202c;
+            color: #48bb78;
+            font-family: monospace;
+            font-size: 0.8rem;
+            padding: 12px;
+            border-radius: 6px;
+            height: 150px;
             overflow-y: auto;
             text-align: left;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
         }
     </style>
 </head>
-<body class="login-bg">
+<body>
 
     <!-- 1. LOGIN SCREEN -->
     <div id="loginCard" class="card">
-        <h2 style="color: #2e7d32;">InduSustain Systems</h2>
-        <p class="tagline">OPTIMIZED | EFFICIENT | SUSTAINABLE</p>
+        <h2 style="color: #2e7d32;">InduSustain Connect</h2>
+        <p class="tagline">Optimized | Efficient | Sustainable</p>
         <form id="loginForm" onsubmit="handleLogin(event)">
-            <input type="text" id="username" placeholder="Username / Email" value="admin" required><br>
-            <input type="password" id="password" placeholder="Password" value="admin" required><br>
+            <input type="text" id="username" placeholder="Username / Email" required><br>
+            <input type="password" id="password" placeholder="Password" required><br>
             <button type="submit">Sign In</button>
         </form>
     </div>
 
-    <!-- 2. SCADA DASHBOARD CONTAINER -->
+    <!-- 2. SCADA DASHBOARD (Revealed on Sign In or Session Restore) -->
     <div id="dashboard" class="dashboard-container">
         <div class="dash-header">
             <div>
-                <h2 style="color: #2e7d32; margin: 0;">InduSustain Systems</h2>
-                <p class="tagline" style="margin: 0; margin-top: 4px;">Dynamic EAV SCADA Engine</p>
+                <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
+                <p class="tagline" style="margin: 0; margin-top: 4px;">Live SCADA Telemetry Console</p>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
-                <div id="statusBadge" class="status-badge">DISCONNECTED</div>
-            </div>
-        </div>
-
-        <!-- Dynamic Grid Container where EAV Cards arrive -->
-        <div class="grid" id="telemetryGrid">
-            <div class="metric-card entity-card" id="entityCard">
-                <label>Entity / Device ID</label>
-                <div id="devId" class="val" style="color: #15803d;">Waiting for packet...</div>
+            <div class="header-controls">
+                <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+                <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
             </div>
         </div>
 
-        <!-- Live MQTT Log Box -->
-        <div class="console-container">
-            <span class="console-header">Live Telemetry Terminal</span>
-            <div id="consoleLog" class="console">> Waiting for authentication...</div>
+        <div class="grid">
+            <div class="metric-card">
+                <label>Target Device</label>
+                <div id="devId" class="val">--</div>
+            </div>
+            <div class="metric-card">
+                <label>Battery Voltage</label>
+                <div id="battVolt" class="val">-- <span class="unit">V</span></div>
+            </div>
+            <div class="metric-card">
+                <label>Brush Speed</label>
+                <div id="brushRpm" class="val">-- <span class="unit">RPM</span></div>
+            </div>
+            <div class="metric-card">
+                <label>System Status</label>
+                <div id="sysStatus" class="val">--</div>
+            </div>
         </div>
+
+        <label style="font-size: 0.8rem; font-weight: bold; color: #4a5568; display: block; margin-bottom: 5px;">
+            Raw Packet Terminal
+        </label>
+        <div id="consoleLog" class="console">> Waiting for authentication...</div>
     </div>
 
-    <!-- 3. EAV DYNAMIC ENGINE SCRIPT -->
     <script>
         const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
+        const API_HISTORY_URL = 'https://api.connect.indusustain.co.in/api/v1/telemetry/history';
         const TELEMETRY_TOPIC = 'telemetry/+/data';
-        const STORAGE_KEY = 'indusustainTelemetryState';
-        
+        const CACHE_KEY = 'indusustain_last_telemetry';
+        const AUTH_KEY = 'indusustain_auth_session';
+
         let mqttClient = null;
-        let currentEntity = null;
-
-        function saveDashboardState() {
-            const telemetryGrid = document.getElementById('telemetryGrid');
-            const consoleLog = document.getElementById('consoleLog');
-            const statusBadge = document.getElementById('statusBadge');
-
-            const state = {
-                entityId: currentEntity,
-                telemetryHtml: telemetryGrid ? telemetryGrid.innerHTML : '',
-                consoleHtml: consoleLog ? consoleLog.innerHTML : '',
-                statusText: statusBadge ? statusBadge.textContent : 'DISCONNECTED',
-                statusConnected: statusBadge ? statusBadge.classList.contains('connected') : false
-            };
-
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        }
-
-        function restoreDashboardState() {
-            try {
-                const savedState = localStorage.getItem(STORAGE_KEY);
-                if (!savedState) return;
-
-                const state = JSON.parse(savedState);
-                const telemetryGrid = document.getElementById('telemetryGrid');
-                const consoleLog = document.getElementById('consoleLog');
-                const statusBadge = document.getElementById('statusBadge');
-
-                if (telemetryGrid && state.telemetryHtml) {
-                    telemetryGrid.innerHTML = state.telemetryHtml;
-                }
-                if (consoleLog && state.consoleHtml) {
-                    consoleLog.innerHTML = state.consoleHtml;
-                }
-                if (state.entityId) {
-                    currentEntity = state.entityId;
-                    const devId = document.getElementById('devId');
-                    if (devId) {
-                        devId.textContent = state.entityId;
-                    }
-                }
-                if (statusBadge) {
-                    statusBadge.textContent = state.statusText || 'DISCONNECTED';
-                    if (state.statusConnected) {
-                        statusBadge.classList.add('connected');
-                    } else {
-                        statusBadge.classList.remove('connected');
-                    }
-                }
-            } catch (e) {
-                console.warn('Unable to restore telemetry state', e);
-            }
-        }
 
         function logToConsole(msg) {
             const time = new Date().toLocaleTimeString();
             const logBox = document.getElementById('consoleLog');
-            logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
-            saveDashboardState();
+            if (logBox) {
+                logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+            }
         }
 
-        /**
-         * Extracts Label and Unit from key names like:
-         * "Active Power(KW)"   --> Label: "Active Power", Unit: "KW"
-         * "battery_voltage(V)" --> Label: "battery voltage", Unit: "V"
-         */
-        function parseAttributeMeta(rawKey) {
-            let label = rawKey.replace(/_/g, ' ').trim();
-            let unit = '';
+        // --- Persistent UI Rendering ---
+        function updateTelemetryUI(data) {
+            if (!data) return;
 
-            const unitMatch = label.match(/\((.*?)\)/);
-            if (unitMatch) {
-                unit = unitMatch[1].trim();
-                label = label.replace(/\((.*?)\)/, '').trim();
+            if (data.device_id) {
+                document.getElementById('devId').textContent = data.device_id;
             }
 
-            return { label, unit };
+            // Supports both root JSON keys or Go API nested metrics structure
+            const metrics = data.metrics || data;
+
+            if (metrics.battery_voltage !== undefined) {
+                document.getElementById('battVolt').innerHTML = `${metrics.battery_voltage} <span class="unit">V</span>`;
+            }
+            if (metrics.brush_rpm !== undefined) {
+                document.getElementById('brushRpm').innerHTML = `${metrics.brush_rpm} <span class="unit">RPM</span>`;
+            }
+            if (data.status_code !== undefined || metrics.status_code !== undefined) {
+                const statusCode = data.status_code !== undefined ? data.status_code : metrics.status_code;
+                const statusElem = document.getElementById('sysStatus');
+                if (statusCode === 0) {
+                    statusElem.textContent = 'NOMINAL';
+                    statusElem.style.color = '#2e7d32';
+                } else {
+                    statusElem.textContent = `FAULT (${statusCode})`;
+                    statusElem.style.color = '#c53030';
+                }
+            }
+
+            // Cache latest frame locally
+            localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         }
 
-        /**
-         * Converts keys into valid HTML DOM element IDs
-         * "Active Power(KW)" --> "attr-active-power-kw-"
-         */
-        function sanitizeId(key) {
-            return 'attr-' + key.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+        // --- Load Cached or Ground Truth State ---
+        async function loadLastKnownState() {
+            // 1. Read local storage cache instantly (0ms latency)
+            const cachedData = localStorage.getItem(CACHE_KEY);
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    logToConsole('Restored last telemetry frame from local browser storage.');
+                    updateTelemetryUI(parsed);
+                } catch (e) {
+                    console.error('Failed to parse cached telemetry:', e);
+                }
+            }
+
+            // 2. Fetch ground-truth historical record from TimescaleDB API
+            try {
+                const response = await fetch(API_HISTORY_URL);
+                if (response.ok) {
+                    const history = await response.json();
+                    if (history && history.length > 0) {
+                        logToConsole('Synced latest telemetry from TimescaleDB historical endpoint.');
+                        updateTelemetryUI(history[0]);
+                    }
+                }
+            } catch (err) {
+                logToConsole(`API Sync Notice: ${err.message}. Showing local cache.`);
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('loginCard').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+
+            // Restore UI instantly
+            loadLastKnownState();
+
+            // Connect MQTT live stream
+            initMqttConnection();
         }
 
         function handleLogin(event) {
             event.preventDefault();
-
-            document.body.classList.remove('login-bg');
-            document.getElementById('loginCard').style.display = 'none';
-            document.getElementById('dashboard').style.display = 'block';
-
-            restoreDashboardState();
-            initMqttConnection();
+            localStorage.setItem(AUTH_KEY, 'true');
+            showDashboard();
         }
 
         function handleLogout() {
+            // Disconnect MQTT client cleanly
             if (mqttClient) {
-                try {
-                    mqttClient.end(true);
-                } catch (e) {
-                    console.warn('MQTT disconnect warning', e);
-                }
-                mqttClient = null;
+                mqttClient.end();
             }
+            localStorage.removeItem(AUTH_KEY);
 
-            document.getElementById('loginCard').style.display = 'block';
+            // Switch view back to Login screen
             document.getElementById('dashboard').style.display = 'none';
-            document.body.classList.add('login-bg');
-            saveDashboardState();
+            document.getElementById('loginCard').style.display = 'block';
         }
 
         function initMqttConnection() {
-            logToConsole('Initiating WebSocket connection to WSS endpoint...');
+            if (mqttClient && mqttClient.connected) return;
 
-            // Append timestamp to ensure a fresh session on every browser refresh
-            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8) + '_' + Date.now();
+            logToConsole('Initiating WebSocket connection to WSS endpoint...');
+            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8);
 
             mqttClient = mqtt.connect(MQTT_URL, {
                 clientId: clientId,
@@ -376,80 +322,22 @@
             mqttClient.on('connect', () => {
                 statusBadge.textContent = 'CONNECTED (WSS)';
                 statusBadge.classList.add('connected');
-                saveDashboardState();
                 logToConsole(`Successfully connected as ${clientId}`);
 
                 mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
                     if (!err) {
-                        logToConsole(`Subscribed to wildcard topic: ${TELEMETRY_TOPIC}`);
+                        logToConsole(`Subscribed to topic: ${TELEMETRY_TOPIC}`);
                     } else {
                         logToConsole(`Subscription failure: ${err.message}`);
                     }
                 });
             });
 
-            // -------------------------------------------------------------
-            // DYNAMIC EAV TELEMETRY PARSER
-            // -------------------------------------------------------------
             mqttClient.on('message', (topic, payload) => {
                 try {
-                    const rawString = payload.toString();
-                    logToConsole(`Frame on [${topic}]: ${rawString}`);
-                    
-                    const data = JSON.parse(rawString);
-
-                    // 1. EXTRACT ENTITY (From payload device_id or MQTT topic segment)
-                    const entityId = data.device_id || topic.split('/')[1] || 'Unknown-Device';
-                    const gridContainer = document.getElementById('telemetryGrid');
-
-                    // Reset attribute cards if a new physical device transmits
-                    if (currentEntity && currentEntity !== entityId) {
-                        gridContainer.innerHTML = `
-                            <div class="metric-card entity-card" id="entityCard">
-                                <label>Entity / Device ID</label>
-                                <div id="devId" class="val" style="color: #15803d;">${entityId}</div>
-                            </div>`;
-                    }
-                    currentEntity = entityId;
-                    document.getElementById('devId').textContent = entityId;
-
-                    // 2. UNPACK ATTRIBUTES & VALUES DYNAMICALLY
-                    Object.entries(data).forEach(([rawAttributeKey, value]) => {
-                        // Skip metadata keys from generating metric cards
-                        if (
-                            rawAttributeKey === 'device_id' || 
-                            rawAttributeKey === 'entity_type' || 
-                            rawAttributeKey === 'timestamp'
-                        ) return;
-
-                        const cardId = sanitizeId(rawAttributeKey);
-                        let card = document.getElementById(cardId);
-
-                        // If the card for this Attribute doesn't exist yet, dynamically construct it
-                        if (!card) {
-                            card = document.createElement('div');
-                            card.className = 'metric-card';
-                            card.id = cardId;
-
-                            const { label, unit } = parseAttributeMeta(rawAttributeKey);
-                            const unitHtml = unit ? `<span class="unit">${unit}</span>` : '';
-
-                            card.innerHTML = `
-                                <label>${label}</label>
-                                <div class="val">
-                                    <span id="val-${cardId}">--</span>
-                                    ${unitHtml}
-                                </div>
-                            `;
-                            gridContainer.appendChild(card);
-                        }
-
-                        // Update the Value binding
-                        document.getElementById(`val-${cardId}`).textContent = value;
-                    });
-
-                    saveDashboardState();
-
+                    const data = JSON.parse(payload.toString());
+                    logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
+                    updateTelemetryUI(data);
                 } catch (e) {
                     logToConsole(`Payload parse error: ${e.message}`);
                 }
@@ -458,18 +346,21 @@
             mqttClient.on('offline', () => {
                 statusBadge.textContent = 'DISCONNECTED';
                 statusBadge.classList.remove('connected');
-                saveDashboardState();
                 logToConsole('Connection dropped. Retrying...');
             });
 
             mqttClient.on('error', (err) => {
-                saveDashboardState();
                 logToConsole(`MQTT Error: ${err.message}`);
             });
         }
 
-        document.getElementById('logoutBtn').addEventListener('click', handleLogout);
-        restoreDashboardState();
+        // --- Auto-restore Session on Page Refresh ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const isAuth = localStorage.getItem(AUTH_KEY);
+            if (isAuth === 'true') {
+                showDashboard();
+            }
+        });
     </script>
 </body>
 </html>
