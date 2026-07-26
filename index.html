@@ -3,413 +3,372 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>200MW Solar Power Project - SCADA Console</title>
-    <style>
-        :root {
-            --bg-dark: #0f172a;
-            --panel-bg: #1e293b;
-            --panel-border: #334155;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-green: #22c55e;
-            --accent-blue: #38bdf8;
-            --accent-yellow: #eab308;
-            --accent-red: #ef4444;
-        }
+    <title>InduSustain Connect - Industrial SCADA</title>
 
+    <!-- Load MQTT.js browser library via CDN -->
+    <script src="https://unpkg.com/mqtt@5.3.0/dist/mqtt.min.js"></script>
+
+    <style>
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            background-color: #f4f6f9; 
+            margin: 0; 
+            padding: 20px;
         }
 
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            padding: 12px;
-            font-size: 13px;
+        /* Login Card View */
+        .card { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            text-align: center; 
+            max-width: 400px; 
+            width: 100%; 
         }
+        h2 { margin-bottom: 0.5rem; }
+        p.tagline { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+        }
+        button { 
+            width: 100%; 
+            padding: 10px; 
+            background-color: #2b6cb0; 
+            color: white; 
+            border: none; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 10px; 
+        }
+        button:hover { background-color: #2c5282; }
 
-        /* Top Header Bar */
-        .scada-header {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 6px;
-            padding: 10px 16px;
+        .btn-logout {
+            background-color: #e53e3e;
+            width: auto;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            margin-top: 0;
+        }
+        .btn-logout:hover { background-color: #c53030; }
+
+        /* SCADA Dashboard View (Initially Hidden) */
+        .dashboard-container {
+            display: none;
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+        .dash-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
         }
-
-        .plant-title h1 {
-            font-size: 1.1rem;
-            color: var(--accent-blue);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .plant-title p {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-        }
-
-        .header-kpi-strip {
+        .header-controls {
             display: flex;
-            gap: 20px;
-        }
-
-        .kpi-pill {
-            background: #0f172a;
-            padding: 6px 12px;
-            border-radius: 4px;
-            border: 1px solid var(--panel-border);
-            text-align: center;
-        }
-
-        .kpi-pill label {
-            display: block;
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-        }
-
-        .kpi-pill .val {
-            font-size: 0.95rem;
-            font-weight: bold;
-            color: var(--accent-green);
-        }
-
-        /* Main Dashboard Grid */
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 280px 1fr 320px;
-            gap: 12px;
-        }
-
-        @media (max-width: 1200px) {
-            .dashboard-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .panel {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 12px;
-        }
-
-        .panel-title {
-            font-size: 0.8rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            border-bottom: 1px solid var(--panel-border);
-            padding-bottom: 6px;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        /* Telemetry Metric Rows */
-        .metric-row {
-            display: flex;
-            justify-content: space-between;
             align-items: center;
-            padding: 6px 0;
-            border-bottom: 1px dashed #283548;
-        }
-
-        .metric-row:last-child {
-            border-bottom: none;
-        }
-
-        .metric-label {
-            color: var(--text-muted);
-            font-size: 0.8rem;
-        }
-
-        .metric-value {
-            font-weight: bold;
-            font-size: 0.9rem;
-        }
-
-        .unit {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            margin-left: 2px;
-        }
-
-        /* ICR Block Status Grid */
-        .icr-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: 10px;
         }
-
-        .icr-card {
-            background-color: #0f172a;
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            padding: 8px;
-        }
-
-        .icr-card-title {
-            font-size: 0.75rem;
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
             font-weight: bold;
-            color: var(--accent-yellow);
-            margin-bottom: 6px;
-            text-align: center;
+            background-color: #e53e3e;
+            color: white;
+        }
+        .status-badge.connected {
+            background-color: #38a169;
         }
 
-        .inv-matrix {
+        /* Telemetry Metric Cards Grid */
+        .grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+        .metric-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: left;
+        }
+        .metric-card label {
+            font-size: 0.75rem;
+            color: #718096;
+            text-transform: uppercase;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .metric-card .val {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #1a202c;
+            word-break: break-all;
         }
 
-        .inv-box {
-            background-color: #1e293b;
-            border-radius: 3px;
-            padding: 4px;
-            text-align: center;
-            font-size: 0.7rem;
-            border-left: 3px solid var(--accent-green);
-        }
-
-        .inv-box.offline {
-            border-left-color: var(--accent-red);
-            opacity: 0.6;
-        }
-
-        /* SVG Trend Chart Styling */
-        .chart-box {
-            height: 180px;
-            width: 100%;
-            background: #0f172a;
-            border-radius: 4px;
-            padding: 8px;
-            position: relative;
-        }
-
-        svg line, svg path {
-            vector-effect: non-scaling-stroke;
+        /* Console Log View */
+        .console {
+            background: #1a202c;
+            color: #48bb78;
+            font-family: monospace;
+            font-size: 0.8rem;
+            padding: 12px;
+            border-radius: 6px;
+            height: 150px;
+            overflow-y: auto;
+            text-align: left;
         }
     </style>
 </head>
 <body>
 
-    <!-- 1. TOP GLOBAL HEADER -->
-    <header class="scada-header">
-        <div class="plant-title">
-            <h1>200MW Solar Power Project</h1>
-            <p>Surendranagar, Gujarat | Utility SCADA Console</p>
-        </div>
-        <div class="header-kpi-strip">
-            <div class="kpi-pill">
-                <label>Active Power</label>
-                <div class="val">184.25 MW</div>
-            </div>
-            <div class="kpi-pill">
-                <label>Grid Frequency</label>
-                <div class="val" style="color: var(--accent-blue);">49.98 Hz</div>
-            </div>
-            <div class="kpi-pill">
-                <label>Irradiance</label>
-                <div class="val" style="color: var(--accent-yellow);">845 W/m²</div>
-            </div>
-            <div class="kpi-pill">
-                <label>Today Generation</label>
-                <div class="val">982.4 MWh</div>
-            </div>
-            <div class="kpi-pill">
-                <label>Plant Status</label>
-                <div class="val">NORMAL</div>
-            </div>
-        </div>
-    </header>
-
-    <!-- 2. MAIN SCADA GRID -->
-    <div class="dashboard-grid">
-
-        <!-- LEFT COLUMN: Weather & Electrical Parameters -->
-        <div class="col-left">
-            <!-- Weather Station Block -->
-            <div class="panel">
-                <div class="panel-title">Weather Parameters (WMS)</div>
-                <div class="metric-row">
-                    <span class="metric-label">Solar Irradiance</span>
-                    <span class="metric-value">845<span class="unit">W/m²</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Ambient Temperature</span>
-                    <span class="metric-value">32.4<span class="unit">°C</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Module Temperature</span>
-                    <span class="metric-value">46.8<span class="unit">°C</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Wind Speed</span>
-                    <span class="metric-value">3.2<span class="unit">m/s</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Humidity</span>
-                    <span class="metric-value">42<span class="unit">%</span></span>
-                </div>
-            </div>
-
-            <!-- Electrical Bus Metrics -->
-            <div class="panel">
-                <div class="panel-title">Power & Electrical Metrics</div>
-                <div class="metric-row">
-                    <span class="metric-label">Active Power</span>
-                    <span class="metric-value">184.25<span class="unit">MW</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Reactive Power</span>
-                    <span class="metric-value">12.40<span class="unit">MVAr</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Apparent Power</span>
-                    <span class="metric-value">184.67<span class="unit">MVA</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Power Factor</span>
-                    <span class="metric-value">0.998</span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Export Voltage</span>
-                    <span class="metric-value">220.4<span class="unit">kV</span></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- CENTER COLUMN: Equipment Matrix & Generation Curves -->
-        <div class="col-center">
-            <!-- ICR Blocks Matrix -->
-            <div class="panel">
-                <div class="panel-title">
-                    <span>Inverter Control Rooms (ICR 01 - 08)</span>
-                    <span style="font-size: 0.7rem; color: var(--accent-green);">31 / 32 Running</span>
-                </div>
-                <div class="icr-grid">
-                    <!-- ICR 01 -->
-                    <div class="icr-card">
-                        <div class="icr-card-title">ICR-01 (25MW)</div>
-                        <div class="inv-matrix">
-                            <div class="inv-box">INV-1<br>5.8MW</div>
-                            <div class="inv-box">INV-2<br>5.8MW</div>
-                            <div class="inv-box">INV-3<br>5.7MW</div>
-                            <div class="inv-box">INV-4<br>5.8MW</div>
-                        </div>
-                    </div>
-
-                    <!-- ICR 02 -->
-                    <div class="icr-card">
-                        <div class="icr-card-title">ICR-02 (25MW)</div>
-                        <div class="inv-matrix">
-                            <div class="inv-box">INV-1<br>5.9MW</div>
-                            <div class="inv-box">INV-2<br>5.8MW</div>
-                            <div class="inv-box offline">INV-3<br>FAULT</div>
-                            <div class="inv-box">INV-4<br>5.8MW</div>
-                        </div>
-                    </div>
-
-                    <!-- ICR 03 -->
-                    <div class="icr-card">
-                        <div class="icr-card-title">ICR-03 (25MW)</div>
-                        <div class="inv-matrix">
-                            <div class="inv-box">INV-1<br>5.8MW</div>
-                            <div class="inv-box">INV-2<br>5.7MW</div>
-                            <div class="inv-box">INV-3<br>5.8MW</div>
-                            <div class="inv-box">INV-4<br>5.8MW</div>
-                        </div>
-                    </div>
-
-                    <!-- ICR 04 -->
-                    <div class="icr-card">
-                        <div class="icr-card-title">ICR-04 (25MW)</div>
-                        <div class="inv-matrix">
-                            <div class="inv-box">INV-1<br>5.8MW</div>
-                            <div class="inv-box">INV-2<br>5.8MW</div>
-                            <div class="inv-box">INV-3<br>5.8MW</div>
-                            <div class="inv-box">INV-4<br>5.7MW</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Diurnal Generation Curve Chart -->
-            <div class="panel">
-                <div class="panel-title">Generation & Irradiance Curve (Today)</div>
-                <div class="chart-box">
-                    <svg width="100%" height="100%" viewBox="0 0 500 150" preserveAspectRatio="none">
-                        <!-- Grid lines -->
-                        <line x1="0" y1="30" x2="500" y2="30" stroke="#1e293b" stroke-dasharray="4" />
-                        <line x1="0" y1="75" x2="500" y2="75" stroke="#1e293b" stroke-dasharray="4" />
-                        <line x1="0" y1="120" x2="500" y2="120" stroke="#1e293b" stroke-dasharray="4" />
-
-                        <!-- Irradiance Curve (Yellow) -->
-                        <path d="M 0 140 Q 250 10 500 140" fill="none" stroke="#eab308" stroke-width="2" />
-
-                        <!-- Active Power Generation Curve (Green Fill) -->
-                        <path d="M 0 140 Q 250 20 500 140 Z" fill="rgba(34, 197, 94, 0.15)" />
-                        <path d="M 0 140 Q 250 20 500 140" fill="none" stroke="#22c55e" stroke-width="2" />
-                    </svg>
-                </div>
-            </div>
-        </div>
-
-        <!-- RIGHT COLUMN: Yield Summary & Performance Index -->
-        <div class="col-right">
-            <!-- Cumulative Energy Yield -->
-            <div class="panel">
-                <div class="panel-title">Energy Yield Summary</div>
-                <div class="metric-row">
-                    <span class="metric-label">Today's Generation</span>
-                    <span class="metric-value" style="color: var(--accent-green);">982.40<span class="unit">MWh</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Yesterday's Generation</span>
-                    <span class="metric-value">1,120.50<span class="unit">MWh</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Monthly Total (MTD)</span>
-                    <span class="metric-value">28.42<span class="unit">GWh</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Yearly Total (YTD)</span>
-                    <span class="metric-value">312.80<span class="unit">GWh</span></span>
-                </div>
-            </div>
-
-            <!-- Plant Performance Indices -->
-            <div class="panel">
-                <div class="panel-title">Performance Metrics</div>
-                <div class="metric-row">
-                    <span class="metric-label">Performance Ratio (PR)</span>
-                    <span class="metric-value" style="color: var(--accent-blue);">79.45<span class="unit">%</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Capacity Utilization (CUF)</span>
-                    <span class="metric-value">22.80<span class="unit">%</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Plant Availability</span>
-                    <span class="metric-value" style="color: var(--accent-green);">99.20<span class="unit">%</span></span>
-                </div>
-                <div class="metric-row">
-                    <span class="metric-label">Grid Availability</span>
-                    <span class="metric-value">99.85<span class="unit">%</span></span>
-                </div>
-            </div>
-        </div>
-
+    <!-- 1. LOGIN SCREEN -->
+    <div id="loginCard" class="card">
+        <h2 style="color: #2e7d32;">InduSustain Connect</h2>
+        <p class="tagline">Optimized | Efficient | Sustainable</p>
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <input type="text" id="username" placeholder="Username / Email" required><br>
+            <input type="password" id="password" placeholder="Password" required><br>
+            <button type="submit">Sign In</button>
+        </form>
     </div>
 
+    <!-- 2. SCADA DASHBOARD (Revealed on Sign In or Session Restore) -->
+    <div id="dashboard" class="dashboard-container">
+        <div class="dash-header">
+            <div>
+                <h2 style="color: #2e7d32; margin: 0;">InduSustain Connect</h2>
+                <p class="tagline" style="margin: 0; margin-top: 4px;">Live SCADA Telemetry Console</p>
+            </div>
+            <div class="header-controls">
+                <div id="statusBadge" class="status-badge">Connecting WSS...</div>
+                <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+            </div>
+        </div>
+
+        <!-- Dynamic Container Grid -->
+        <div id="metricGrid" class="grid">
+            <div class="metric-card">
+                <label>Target Device</label>
+                <div id="devId" class="val">--</div>
+            </div>
+        </div>
+
+        <label style="font-size: 0.8rem; font-weight: bold; color: #4a5568; display: block; margin-bottom: 5px;">
+            Raw Packet Terminal
+        </label>
+        <div id="consoleLog" class="console">> Waiting for authentication...</div>
+    </div>
+
+    <script>
+        const MQTT_URL = 'wss://api.connect.indusustain.co.in/mqtt';
+        const API_HISTORY_URL = 'https://api.connect.indusustain.co.in/api/v1/telemetry/history';
+        const TELEMETRY_TOPIC = 'telemetry/+/data';
+        const CACHE_KEY = 'indusustain_last_telemetry';
+        const AUTH_KEY = 'indusustain_auth_session';
+
+        let mqttClient = null;
+
+        function logToConsole(msg) {
+            const time = new Date().toLocaleTimeString();
+            const logBox = document.getElementById('consoleLog');
+            if (logBox) {
+                logBox.innerHTML = `[${time}] ${msg}<br>` + logBox.innerHTML;
+            }
+        }
+
+        // --- Adaptive Telemetry UI Renderer ---
+        function updateTelemetryUI(data) {
+            if (!data) return;
+
+            const grid = document.getElementById('metricGrid');
+            const metrics = data.metrics || data;
+
+            // Extract device ID or Entity Type
+            const deviceId = data.device_id || metrics.device_id || 'UNKNOWN_DEVICE';
+            const entityType = data.entity_type || metrics.entity_type || '';
+
+            // Re-render cards dynamically based on whatever JSON payload arrives
+            let htmlContent = `
+                <div class="metric-card">
+                    <label>Target Device</label>
+                    <div class="val" style="color:#2b6cb0;">${deviceId}</div>
+                    ${entityType ? `<small style="color:#718096; font-weight:bold;">${entityType}</small>` : ''}
+                </div>
+            `;
+
+            // Iterate over all JSON telemetry keys dynamically
+            Object.keys(metrics).forEach(key => {
+                // Ignore metadata keys
+                if (['device_id', 'entity_type', 'timestamp', 'id'].includes(key)) return;
+
+                const rawVal = metrics[key];
+                let displayVal = rawVal;
+                let textColor = '#1a202c';
+
+                // Handle status formatting
+                if (key.includes('status')) {
+                    if (rawVal === 0 || rawVal === 1 || rawVal === 'OK') {
+                        displayVal = 'NOMINAL';
+                        textColor = '#2e7d32';
+                    } else {
+                        displayVal = `FAULT (${rawVal})`;
+                        textColor = '#c53030';
+                    }
+                }
+
+                // Format Label Name (e.g., active_power(kW) -> ACTIVE POWER (KW))
+                const formattedLabel = key.replace(/_/g, ' ').toUpperCase();
+
+                htmlContent += `
+                    <div class="metric-card">
+                        <label>${formattedLabel}</label>
+                        <div class="val" style="color: ${textColor};">${displayVal}</div>
+                    </div>
+                `;
+            });
+
+            grid.innerHTML = htmlContent;
+
+            // Cache payload locally
+            localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        }
+
+        // --- Load Cached or Ground Truth State ---
+        async function loadLastKnownState() {
+            // 1. Read local storage cache instantly (0ms latency)
+            const cachedData = localStorage.getItem(CACHE_KEY);
+            if (cachedData) {
+                try {
+                    const parsed = JSON.parse(cachedData);
+                    logToConsole('Restored last telemetry frame from local browser storage.');
+                    updateTelemetryUI(parsed);
+                } catch (e) {
+                    console.error('Failed to parse cached telemetry:', e);
+                }
+            }
+
+            // 2. Fetch ground-truth historical record from TimescaleDB API
+            try {
+                const response = await fetch(API_HISTORY_URL);
+                if (response.ok) {
+                    const history = await response.json();
+                    if (history && history.length > 0) {
+                        logToConsole('Synced latest telemetry from TimescaleDB historical endpoint.');
+                        updateTelemetryUI(history[0]);
+                    }
+                }
+            } catch (err) {
+                logToConsole(`API Sync Notice: ${err.message}. Showing local cache.`);
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('loginCard').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+
+            // Restore UI instantly
+            loadLastKnownState();
+
+            // Connect MQTT live stream
+            initMqttConnection();
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            localStorage.setItem(AUTH_KEY, 'true');
+            showDashboard();
+        }
+
+        function handleLogout() {
+            if (mqttClient) {
+                mqttClient.end();
+            }
+            localStorage.removeItem(AUTH_KEY);
+
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('loginCard').style.display = 'block';
+        }
+
+        function initMqttConnection() {
+            if (mqttClient && mqttClient.connected) return;
+
+            logToConsole('Initiating WebSocket connection to WSS endpoint...');
+            const clientId = 'web_dashboard_' + Math.random().toString(16).substring(2, 8);
+
+            mqttClient = mqtt.connect(MQTT_URL, {
+                clientId: clientId,
+                keepalive: 60,
+                reconnectPeriod: 3000,
+                clean: true
+            });
+
+            const statusBadge = document.getElementById('statusBadge');
+
+            mqttClient.on('connect', () => {
+                statusBadge.textContent = 'CONNECTED (WSS)';
+                statusBadge.classList.add('connected');
+                logToConsole(`Successfully connected as ${clientId}`);
+
+                mqttClient.subscribe(TELEMETRY_TOPIC, (err) => {
+                    if (!err) {
+                        logToConsole(`Subscribed to topic: ${TELEMETRY_TOPIC}`);
+                    } else {
+                        logToConsole(`Subscription failure: ${err.message}`);
+                    }
+                });
+            });
+
+            mqttClient.on('message', (topic, payload) => {
+                try {
+                    const data = JSON.parse(payload.toString());
+                    logToConsole(`Frame on [${topic}]: ${payload.toString()}`);
+                    updateTelemetryUI(data);
+                } catch (e) {
+                    logToConsole(`Payload parse error: ${e.message}`);
+                }
+            });
+
+            mqttClient.on('offline', () => {
+                statusBadge.textContent = 'DISCONNECTED';
+                statusBadge.classList.remove('connected');
+                logToConsole('Connection dropped. Retrying...');
+            });
+
+            mqttClient.on('error', (err) => {
+                logToConsole(`MQTT Error: ${err.message}`);
+            });
+        }
+
+        // --- Auto-restore Session on Page Refresh ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const isAuth = localStorage.getItem(AUTH_KEY);
+            if (isAuth === 'true') {
+                showDashboard();
+            }
+        });
+    </script>
 </body>
 </html>
