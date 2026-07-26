@@ -99,7 +99,7 @@
             background-color: #38a169;
         }
 
-        /* Telemetry Metric Cards */
+        /* Telemetry Metric Cards Grid */
         .grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -122,13 +122,10 @@
             margin-bottom: 5px;
         }
         .metric-card .val {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: bold;
             color: #1a202c;
-        }
-        .metric-card .unit {
-            font-size: 0.85rem;
-            color: #a0aec0;
+            word-break: break-all;
         }
 
         /* Console Log View */
@@ -171,22 +168,11 @@
             </div>
         </div>
 
-        <div class="grid">
+        <!-- Dynamic Container Grid -->
+        <div id="metricGrid" class="grid">
             <div class="metric-card">
                 <label>Target Device</label>
                 <div id="devId" class="val">--</div>
-            </div>
-            <div class="metric-card">
-                <label>Battery Voltage</label>
-                <div id="battVolt" class="val">-- <span class="unit">V</span></div>
-            </div>
-            <div class="metric-card">
-                <label>Brush Speed</label>
-                <div id="brushRpm" class="val">-- <span class="unit">RPM</span></div>
-            </div>
-            <div class="metric-card">
-                <label>System Status</label>
-                <div id="sysStatus" class="val">--</div>
             </div>
         </div>
 
@@ -213,60 +199,62 @@
             }
         }
 
-        // --- Persistent UI Rendering ---
+        // --- Adaptive Telemetry UI Renderer ---
         function updateTelemetryUI(data) {
-    if (!data) return;
+            if (!data) return;
 
-    // Support both direct JSON payloads and nested TimescaleDB DB objects
-    const metrics = data.metrics || data;
+            const grid = document.getElementById('metricGrid');
+            const metrics = data.metrics || data;
 
-    // 1. Target Device & Entity Type
-    if (data.device_id) {
-        document.getElementById('devId').textContent = data.device_id;
-    }
+            // Extract device ID or Entity Type
+            const deviceId = data.device_id || metrics.device_id || 'UNKNOWN_DEVICE';
+            const entityType = data.entity_type || metrics.entity_type || '';
 
-    // 2. Battery Voltage (Handles both "battery_voltage(V)" and "battery_voltage")
-    const voltVal = metrics["battery_voltage(V)"] !== undefined 
-        ? metrics["battery_voltage(V)"] 
-        : metrics.battery_voltage;
+            // Re-render cards dynamically based on whatever JSON payload arrives
+            let htmlContent = `
+                <div class="metric-card">
+                    <label>Target Device</label>
+                    <div class="val" style="color:#2b6cb0;">${deviceId}</div>
+                    ${entityType ? `<small style="color:#718096; font-weight:bold;">${entityType}</small>` : ''}
+                </div>
+            `;
 
-    if (voltVal !== undefined) {
-        document.getElementById('battVolt').innerHTML = `${voltVal} <span class="unit">V</span>`;
-    }
+            // Iterate over all JSON telemetry keys dynamically
+            Object.keys(metrics).forEach(key => {
+                // Ignore metadata keys
+                if (['device_id', 'entity_type', 'timestamp', 'id'].includes(key)) return;
 
-    // 3. Dynamic Metric 2: Brush RPM (ARCS) OR State of Charge / Active Power (BESS)
-    const rpmElem = document.getElementById('brushRpm');
-    
-    if (metrics.brush_rpm !== undefined) {
-        rpmElem.previousElementSibling.textContent = "Brush Speed"; // Update Label
-        rpmElem.innerHTML = `${metrics.brush_rpm} <span class="unit">RPM</span>`;
-    } else if (metrics["soc(%)"] !== undefined) {
-        rpmElem.previousElementSibling.textContent = "State of Charge"; // Update Label
-        rpmElem.innerHTML = `${metrics["soc(%)"]} <span class="unit">%</span>`;
-    } else if (metrics["active_power(kW)"] !== undefined) {
-        rpmElem.previousElementSibling.textContent = "Active Power"; // Update Label
-        rpmElem.innerHTML = `${metrics["active_power(kW)"]} <span class="unit">kW</span>`;
-    }
+                const rawVal = metrics[key];
+                let displayVal = rawVal;
+                let textColor = '#1a202c';
 
-    // 4. System Status (Handles both "system_status" and "status_code")
-    const statusCode = metrics.system_status !== undefined 
-        ? metrics.system_status 
-        : (data.status_code !== undefined ? data.status_code : metrics.status_code);
+                // Handle status formatting
+                if (key.includes('status')) {
+                    if (rawVal === 0 || rawVal === 1 || rawVal === 'OK') {
+                        displayVal = 'NOMINAL';
+                        textColor = '#2e7d32';
+                    } else {
+                        displayVal = `FAULT (${rawVal})`;
+                        textColor = '#c53030';
+                    }
+                }
 
-    if (statusCode !== undefined) {
-        const statusElem = document.getElementById('sysStatus');
-        if (statusCode === 0 || statusCode === 1) { // 1 = Active/Nominal for BESS
-            statusElem.textContent = 'NOMINAL';
-            statusElem.style.color = '#2e7d32';
-        } else {
-            statusElem.textContent = `FAULT (${statusCode})`;
-            statusElem.style.color = '#c53030';
+                // Format Label Name (e.g., active_power(kW) -> ACTIVE POWER (KW))
+                const formattedLabel = key.replace(/_/g, ' ').toUpperCase();
+
+                htmlContent += `
+                    <div class="metric-card">
+                        <label>${formattedLabel}</label>
+                        <div class="val" style="color: ${textColor};">${displayVal}</div>
+                    </div>
+                `;
+            });
+
+            grid.innerHTML = htmlContent;
+
+            // Cache payload locally
+            localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         }
-    }
-
-    // 5. Cache complete frame locally for offline refresh state
-    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-}
 
         // --- Load Cached or Ground Truth State ---
         async function loadLastKnownState() {
@@ -315,13 +303,11 @@
         }
 
         function handleLogout() {
-            // Disconnect MQTT client cleanly
             if (mqttClient) {
                 mqttClient.end();
             }
             localStorage.removeItem(AUTH_KEY);
 
-            // Switch view back to Login screen
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('loginCard').style.display = 'block';
         }
