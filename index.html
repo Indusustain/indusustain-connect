@@ -12,26 +12,37 @@
         * {
             box-sizing: border-box;
         }
+        
+        /* Base page layout */
         body { 
             font-family: Arial, sans-serif; 
             display: flex; 
             justify-content: center; 
             align-items: center; 
             min-height: 100vh; 
-            background-color: #f4f6f9; 
             margin: 0; 
             padding: 20px;
+            background-color: #f4f6f9;
+            transition: background 0.3s ease;
+        }
+
+        /* Applied ONLY during the login state */
+        body.login-mode {
+            background: linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.65)), 
+                        url('./asset/SCADA_img.jpeg') no-repeat center center fixed;
+            background-size: cover;
         }
 
         /* Login Card View */
         .card { 
-            background: white; 
+            background: rgba(255, 255, 255, 0.95); 
             padding: 2rem; 
             border-radius: 8px; 
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); 
             text-align: center; 
             max-width: 400px; 
             width: 100%; 
+            backdrop-filter: blur(4px);
         }
         h2 { margin-bottom: 0.5rem; }
         p.tagline { color: #4a5568; font-size: 0.9rem; margin-bottom: 1.5rem; }
@@ -142,7 +153,7 @@
         }
     </style>
 </head>
-<body>
+<body class="login-mode">
 
     <!-- 1. LOGIN SCREEN -->
     <div id="loginCard" class="card">
@@ -286,6 +297,9 @@
         }
 
         function showDashboard() {
+            // Remove background image class on login
+            document.body.classList.remove('login-mode');
+
             document.getElementById('loginCard').style.display = 'none';
             document.getElementById('dashboard').style.display = 'block';
 
@@ -307,6 +321,9 @@
                 mqttClient.end();
             }
             localStorage.removeItem(AUTH_KEY);
+
+            // Re-apply background image class on logout
+            document.body.classList.add('login-mode');
 
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('loginCard').style.display = 'block';
